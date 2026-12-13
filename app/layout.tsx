@@ -1,21 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
-import { Inter_Tight, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { THEME_BOOT } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const sans = Inter_Tight({
-  subsets: ["latin"],
+const sans = localFont({
+  src: "./fonts/inter-tight-latin.woff2",
   variable: "--font-sans",
-  weight: ["300", "400", "500", "600"],
+  weight: "300 600",
+  display: "swap",
 });
 
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
+const mono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
   variable: "--font-mono",
-  weight: ["400", "500"],
+  weight: "400 500",
+  display: "swap",
 });
 
 const title = "Grok Tracker — suivi des versions";
