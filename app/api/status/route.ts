@@ -26,7 +26,10 @@ export async function GET() {
   const [result, grok48] = await Promise.all([detectGrok47(), detectGrok48()]);
   const isError = result.error !== null || grok48.error !== null;
 
-  if (grok48.available === true && grok48.error === null) {
+  const ready =
+    (grok48.available === true && grok48.error === null) ||
+    (result.available === true && result.error === null);
+  if (ready) {
     triggerDispatch();
   }
 

@@ -14,7 +14,7 @@ type ModelRecord = {
 };
 
 const XAI_MODELS_URL = "https://api.x.ai/v1/models";
-const TIMEOUT_MS = 2000;
+const TIMEOUT_MS = 8000;
 
 const WATCHED_VERSION = "4.8";
 
