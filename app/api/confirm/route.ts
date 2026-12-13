@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { detectGrok47 } from "@/lib/detect-grok-47";
-import { sendAvailableEmail } from "@/lib/send-available";
+import { sendAvailableIfNeeded } from "@/lib/dispatch";
 import { SITE_URL } from "@/lib/site";
-import { confirmByToken, markNotified } from "@/lib/waitlist";
+import { confirmByToken } from "@/lib/waitlist";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,13 +19,7 @@ export async function GET(request: Request) {
       return redirect("invalide");
     }
 
-    const catalogue = await detectGrok47();
-    if (catalogue.available === true) {
-      const sent = await sendAvailableEmail(row.email, row.unsubToken);
-      if (sent) {
-        await markNotified(row.email);
-      }
-    }
+    await sendAvailableIfNeeded(row.email, row.unsubToken, row.notifiedModel);
 
     return redirect("confirme");
   } catch (error) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
-import { detectGrok47 } from "@/lib/detect-grok-47";
+import { detectGrok47, detectGrok48 } from "@/lib/detect-grok-47";
 
 export const runtime = "edge";
 
@@ -23,14 +23,17 @@ function triggerDispatch(): void {
 }
 
 export async function GET() {
-  const result = await detectGrok47();
-  const isError = result.error !== null;
+  const [result, grok48] = await Promise.all([detectGrok47(), detectGrok48()]);
+  const isError = result.error !== null || grok48.error !== null;
 
-  if (result.available === true && !isError) {
+  const ready =
+    (grok48.available === true && grok48.error === null) ||
+    (result.available === true && result.error === null);
+  if (ready) {
     triggerDispatch();
   }
 
-  return NextResponse.json(result, {
+  return NextResponse.json({ ...result, grok48 }, {
     status: 200,
     headers: {
       "Cache-Control": isError

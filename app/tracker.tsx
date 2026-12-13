@@ -29,7 +29,7 @@ import {
 import { ThemeMenu } from "./theme-menu";
 
 const ALERT_HINT =
-  "Un e-mail de confirmation te sera envoyé. L'inscription compte après le clic sur le lien.";
+  "Un e-mail de confirmation te sera envoyé. L'alerte part quand Grok 4.8 est sur le catalogue. L'inscription compte après le clic sur le lien.";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Tout" },
@@ -544,7 +544,7 @@ export function Tracker() {
             <h2 className="alert-title">
               Préviens-moi
               <br />
-              à la prochaine sortie
+              pour Grok 4.8
               <span className="accent">.</span>
             </h2>
             <form className="alert-form" id="alertForm" noValidate onSubmit={onSubmit}>

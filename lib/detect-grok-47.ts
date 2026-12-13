@@ -13,22 +13,17 @@ type ModelRecord = {
   aliases?: string[];
 };
 
-const XAI_MODEL_URL = "https://api.x.ai/v1/models/grok-4.7";
 const XAI_MODELS_URL = "https://api.x.ai/v1/models";
-const DOCS_URL = "https://docs.x.ai/developers/models/grok-4.7";
-const TIMEOUT_MS = 2000;
+const TIMEOUT_MS = 8000;
 
-const GROK_47_ID = /^(grok-4\.7|grok-4-7)([.-]|$)/i;
+const WATCHED_VERSION = "4.8";
 
-function isGrok47Id(id: string): boolean {
-  return GROK_47_ID.test(id);
-}
-
-function recordMatches(model: ModelRecord): boolean {
-  if (isGrok47Id(model.id)) {
-    return true;
-  }
-  return (model.aliases ?? []).some(isGrok47Id);
+export function isGrokModelId(id: string, version: string): boolean {
+  const dotted = `grok-${version}`;
+  const dashed = `grok-${version.replaceAll(".", "-")}`;
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^(?:${escape(dotted)}|${escape(dashed)})(?:[.-]|$)`, "i");
+  return pattern.test(id);
 }
 
 function asModelRecord(value: unknown): ModelRecord | null {
@@ -79,10 +74,17 @@ function status(partial: Omit<GrokStatus, "checkedAt">): GrokStatus {
   };
 }
 
-async function detectFromXai(apiKey: string): Promise<GrokStatus> {
-  const headers = { Authorization: `Bearer ${apiKey}` };
+function recordMatches(model: ModelRecord, version: string): boolean {
+  if (isGrokModelId(model.id, version)) {
+    return true;
+  }
+  return (model.aliases ?? []).some((alias) => isGrokModelId(alias, version));
+}
 
-  const byId = await fetchWithTimeout(XAI_MODEL_URL, { headers });
+async function detectFromXai(apiKey: string, version: string): Promise<GrokStatus> {
+  const slug = `grok-${version}`;
+  const headers = { Authorization: `Bearer ${apiKey}` };
+  const byId = await fetchWithTimeout(`https://api.x.ai/v1/models/${slug}`, { headers });
 
   if (byId.ok) {
     const payload: unknown = await byId.json();
@@ -90,7 +92,7 @@ async function detectFromXai(apiKey: string): Promise<GrokStatus> {
     return status({
       available: true,
       source: "xai",
-      modelId: model?.id ?? "grok-4.7",
+      modelId: model?.id ?? slug,
       error: null,
     });
   }
@@ -101,7 +103,7 @@ async function detectFromXai(apiKey: string): Promise<GrokStatus> {
       throw new Error("xAI model list unreachable");
     }
     const payload: unknown = await listResponse.json();
-    const hit = modelsFromListPayload(payload).find(recordMatches);
+    const hit = modelsFromListPayload(payload).find((model) => recordMatches(model, version));
     return status({
       available: Boolean(hit),
       source: "xai",
@@ -112,25 +114,30 @@ async function detectFromXai(apiKey: string): Promise<GrokStatus> {
 
   if (byId.status === 401 || byId.status === 403) {
     console.error("xAI API key rejected; falling back to docs");
-    return detectFromDocs();
+    return detectFromDocs(version);
   }
 
   throw new Error(`xAI catalogue: HTTP ${byId.status}`);
 }
 
-async function detectFromDocs(): Promise<GrokStatus> {
-  const response = await fetchWithTimeout(DOCS_URL, {
+function urlIsModelPage(url: string, slug: string): boolean {
+  try {
+    const path = new URL(url).pathname.replace(/\/$/, "");
+    return path.endsWith(`/models/${slug}`);
+  } catch {
+    return false;
+  }
+}
+
+async function detectFromDocs(version: string): Promise<GrokStatus> {
+  const slug = `grok-${version}`;
+  const response = await fetchWithTimeout(`https://docs.x.ai/developers/models/${slug}`, {
     method: "GET",
-    redirect: "manual",
-    headers: { "User-Agent": "grok-47-status/1.0" },
+    redirect: "follow",
+    headers: { "User-Agent": "grok-status/1.0" },
   });
 
-  const redirectedAway =
-    response.status >= 300 &&
-    response.status < 400 &&
-    !response.headers.get("location")?.includes("grok-4.7");
-
-  if (response.status === 404 || redirectedAway) {
+  if (response.status === 404) {
     return status({
       available: false,
       source: "docs",
@@ -140,13 +147,11 @@ async function detectFromDocs(): Promise<GrokStatus> {
   }
 
   if (response.status === 200) {
-    const landedOnModelPage =
-      response.url.includes("/models/grok-4.7") ||
-      response.url.endsWith("/grok-4.7");
+    const landedOnModelPage = urlIsModelPage(response.url, slug);
     return status({
       available: landedOnModelPage,
       source: "docs",
-      modelId: landedOnModelPage ? "grok-4.7" : null,
+      modelId: landedOnModelPage ? slug : null,
       error: null,
     });
   }
@@ -154,14 +159,14 @@ async function detectFromDocs(): Promise<GrokStatus> {
   throw new Error(`xAI docs: HTTP ${response.status}`);
 }
 
-export async function detectGrok47(): Promise<GrokStatus> {
+export async function detectGrokVersion(version: string): Promise<GrokStatus> {
   const apiKey = process.env.XAI_API_KEY?.trim();
 
   try {
     if (apiKey) {
-      return await detectFromXai(apiKey);
+      return await detectFromXai(apiKey, version);
     }
-    return await detectFromDocs();
+    return await detectFromDocs(version);
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Catalogue unreachable";
@@ -172,4 +177,12 @@ export async function detectGrok47(): Promise<GrokStatus> {
       error: message,
     });
   }
+}
+
+export function detectGrok47(): Promise<GrokStatus> {
+  return detectGrokVersion("4.7");
+}
+
+export function detectGrok48(): Promise<GrokStatus> {
+  return detectGrokVersion(WATCHED_VERSION);
 }
