@@ -1,9 +1,5 @@
-import { detectGrok47 } from "@/lib/detect-grok-47";
-import { Plate } from "./plate";
+import { Tracker } from "./tracker";
 
-export const revalidate = 15;
-
-export default async function Page() {
-  const initial = await detectGrok47();
-  return <Plate initial={initial} />;
+export default function Page() {
+  return <Tracker />;
 }

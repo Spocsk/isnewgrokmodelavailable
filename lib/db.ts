@@ -26,6 +26,30 @@ export async function ensureWaitlistTable(): Promise<Sql> {
         notified_at timestamptz
       )
     `;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS confirmed_at timestamptz`;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS confirm_token text`;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS unsub_token text`;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS majors boolean NOT NULL DEFAULT true`;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS variants boolean NOT NULL DEFAULT false`;
+    // Rows from before double opt-in were already subscribed.
+    await client`
+      UPDATE waitlist
+      SET confirmed_at = created_at
+      WHERE confirmed_at IS NULL AND confirm_token IS NULL
+    `;
+    await client`
+      UPDATE waitlist
+      SET unsub_token = gen_random_uuid()::text
+      WHERE unsub_token IS NULL
+    `;
+    await client`
+      CREATE UNIQUE INDEX IF NOT EXISTS waitlist_confirm_token_idx
+      ON waitlist (confirm_token) WHERE confirm_token IS NOT NULL
+    `;
+    await client`
+      CREATE UNIQUE INDEX IF NOT EXISTS waitlist_unsub_token_idx
+      ON waitlist (unsub_token) WHERE unsub_token IS NOT NULL
+    `;
     tableReady = true;
   }
   return client;

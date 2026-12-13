@@ -1,30 +1,115 @@
 import { ensureWaitlistTable } from "./db";
+import { newToken } from "./token";
 
-type WaitlistRow = {
+type EmailRow = {
   email: string;
 };
 
-export async function upsertWaitlist(
+type ConfirmedRow = {
+  confirmed_at: string | null;
+};
+
+type TokenRow = {
+  unsub_token: string | null;
+};
+
+export type SignupResult =
+  | { status: "exists" }
+  | { status: "pending"; confirmToken: string; unsubToken: string };
+
+export async function beginSignup(
   email: string,
-): Promise<"created" | "exists"> {
+  majors: boolean,
+  variants: boolean,
+): Promise<SignupResult> {
   const sql = await ensureWaitlistTable();
-  const rows = (await sql`
-    INSERT INTO waitlist (email)
-    VALUES (${email})
-    ON CONFLICT (email) DO NOTHING
-    RETURNING email
-  `) as WaitlistRow[];
-  return rows.length > 0 ? "created" : "exists";
+  const found = (await sql`
+    SELECT confirmed_at
+    FROM waitlist
+    WHERE email = ${email}
+  `) as ConfirmedRow[];
+
+  const confirmToken = newToken();
+  const unsubToken = newToken();
+  const existing = found[0];
+
+  if (existing?.confirmed_at) {
+    await sql`
+      UPDATE waitlist
+      SET majors = ${majors}, variants = ${variants}
+      WHERE email = ${email}
+    `;
+    return { status: "exists" };
+  }
+
+  if (existing) {
+    const rows = (await sql`
+      UPDATE waitlist
+      SET confirm_token = ${confirmToken},
+          unsub_token = COALESCE(unsub_token, ${unsubToken}),
+          majors = ${majors},
+          variants = ${variants}
+      WHERE email = ${email}
+      RETURNING unsub_token
+    `) as TokenRow[];
+    return {
+      status: "pending",
+      confirmToken,
+      unsubToken: rows[0]?.unsub_token ?? unsubToken,
+    };
+  }
+
+  await sql`
+    INSERT INTO waitlist (email, confirm_token, unsub_token, majors, variants)
+    VALUES (${email}, ${confirmToken}, ${unsubToken}, ${majors}, ${variants})
+  `;
+  return { status: "pending", confirmToken, unsubToken };
 }
 
-export async function listUnnotified(): Promise<string[]> {
+export async function confirmByToken(
+  token: string,
+): Promise<{ email: string; unsubToken: string } | null> {
+  if (!token) {
+    return null;
+  }
   const sql = await ensureWaitlistTable();
   const rows = (await sql`
-    SELECT email
+    UPDATE waitlist
+    SET confirmed_at = COALESCE(confirmed_at, now())
+    WHERE confirm_token = ${token}
+    RETURNING email, unsub_token
+  `) as { email: string; unsub_token: string | null }[];
+  const row = rows[0];
+  if (!row?.unsub_token) {
+    return null;
+  }
+  return { email: row.email, unsubToken: row.unsub_token };
+}
+
+export async function deleteByUnsubToken(token: string): Promise<boolean> {
+  if (!token) {
+    return false;
+  }
+  const sql = await ensureWaitlistTable();
+  const rows = (await sql`
+    DELETE FROM waitlist
+    WHERE unsub_token = ${token}
+    RETURNING email
+  `) as EmailRow[];
+  return rows.length > 0;
+}
+
+export async function listUnnotified(): Promise<{ email: string; unsubToken: string }[]> {
+  const sql = await ensureWaitlistTable();
+  const rows = (await sql`
+    SELECT email, unsub_token
     FROM waitlist
     WHERE notified_at IS NULL
-  `) as WaitlistRow[];
-  return rows.map((row) => row.email);
+      AND confirmed_at IS NOT NULL
+      AND majors = true
+      AND unsub_token IS NOT NULL
+  `) as { email: string; unsub_token: string }[];
+  return rows.map((row) => ({ email: row.email, unsubToken: row.unsub_token }));
 }
 
 export async function markNotified(email: string): Promise<void> {
