@@ -23,6 +23,14 @@ const mono = localFont({
 const title = "Grok Tracker — suivi des versions";
 const description = "Suivi des sorties des modèles Grok de xAI.";
 
+const ogImage = {
+  url: `${SITE_URL}/og/default.png`,
+  width: 1200,
+  height: 630,
+  alt: "Grok Tracker — Grok 4.8, pas encore sorti",
+  type: "image/png",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title,
@@ -34,11 +42,13 @@ export const metadata: Metadata = {
     siteName: "Grok Tracker",
     locale: "fr_FR",
     type: "website",
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
+    images: [ogImage.url],
   },
 };
 
