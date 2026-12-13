@@ -16,7 +16,7 @@ type ModelRecord = {
 const XAI_MODELS_URL = "https://api.x.ai/v1/models";
 const TIMEOUT_MS = 8000;
 
-const WATCHED_VERSION = "4.8";
+export const WATCHED_VERSION = "4.8";
 
 export function isGrokModelId(id: string, version: string): boolean {
   const dotted = `grok-${version}`;

@@ -5,6 +5,7 @@ export async function sendTextEmail(
   to: string,
   subject: string,
   text: string,
+  html?: string,
 ): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
@@ -17,6 +18,7 @@ export async function sendTextEmail(
     to,
     subject,
     text,
+    ...(html ? { html } : {}),
   });
 
   if (error) {
