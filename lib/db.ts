@@ -31,6 +31,12 @@ export async function ensureWaitlistTable(): Promise<Sql> {
     await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS unsub_token text`;
     await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS majors boolean NOT NULL DEFAULT true`;
     await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS variants boolean NOT NULL DEFAULT false`;
+    await client`ALTER TABLE waitlist ADD COLUMN IF NOT EXISTS notified_model text`;
+    await client`
+      UPDATE waitlist
+      SET notified_model = 'grok-4.7'
+      WHERE notified_at IS NOT NULL AND notified_model IS NULL
+    `;
     // Rows from before double opt-in were already subscribed.
     await client`
       UPDATE waitlist

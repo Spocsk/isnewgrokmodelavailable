@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { isGrokModelId } from "../lib/detect-grok-47";
 import { RELEASES } from "../lib/releases";
 import {
   calendarToday,
@@ -24,6 +25,16 @@ const grok3 = byId("grok-3");
 const grok4 = byId("grok-4");
 const grok43 = byId("grok-4-3");
 const grok45 = byId("grok-4-5");
+
+test("Grok 4.8 ids stay distinct from Grok 4.7", () => {
+  expect(isGrokModelId("grok-4.8", "4.8")).toBe(true);
+  expect(isGrokModelId("grok-4-8", "4.8")).toBe(true);
+  expect(isGrokModelId("grok-4.8-fast", "4.8")).toBe(true);
+  expect(isGrokModelId("grok-4.7", "4.8")).toBe(false);
+  expect(isGrokModelId("grok-4.80", "4.8")).toBe(false);
+  expect(isGrokModelId("grok-4.7", "4.7")).toBe(true);
+  expect(isGrokModelId("grok-4-7", "4.7")).toBe(true);
+});
 
 const today = calendarToday();
 const HERO_VERSION = heroVersion(latest.name);
@@ -117,6 +128,11 @@ test("visitor can read, filter, compare, and subscribe", async ({ page }) => {
   await openDetail(page, "grok-4-5");
   await expect(page.locator("#dNote")).toHaveText(grok45.note ?? "");
   await closeDetail(page);
+
+  await expect(page.locator("#suite")).toContainText("Grok 4.8");
+  await expect(page.locator("#suite")).toContainText("rumeur");
+  await expect(page.locator("#alerte")).toContainText("Grok 4.8");
+  await expect(page.locator("#alertMsg")).toContainText("catalogue");
 
   await expect(page.locator("#cmpA")).toHaveValue("grok-4");
   await expect(page.locator("#cmpB")).toHaveValue(latest.id);

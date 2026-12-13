@@ -1,4 +1,4 @@
-import { detectGrok47 } from "./detect-grok-47";
+import { detectGrok48 } from "./detect-grok-47";
 import { sendAvailableEmail } from "./send-available";
 import { listUnnotified, markNotified } from "./waitlist";
 
@@ -9,7 +9,7 @@ export type DispatchResult = {
 };
 
 export async function dispatchAvailabilityEmails(): Promise<DispatchResult> {
-  const status = await detectGrok47();
+  const status = await detectGrok48();
   if (status.available !== true) {
     return { ok: true, available: status.available, sent: 0 };
   }

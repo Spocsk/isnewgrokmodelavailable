@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { detectGrok47 } from "@/lib/detect-grok-47";
+import { detectGrok48 } from "@/lib/detect-grok-47";
 import { sendAvailableEmail } from "@/lib/send-available";
 import { SITE_URL } from "@/lib/site";
 import { confirmByToken, markNotified } from "@/lib/waitlist";
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       return redirect("invalide");
     }
 
-    const catalogue = await detectGrok47();
+    const catalogue = await detectGrok48();
     if (catalogue.available === true) {
       const sent = await sendAvailableEmail(row.email, row.unsubToken);
       if (sent) {

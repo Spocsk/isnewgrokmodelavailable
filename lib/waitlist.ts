@@ -99,24 +99,27 @@ export async function deleteByUnsubToken(token: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export async function listUnnotified(): Promise<{ email: string; unsubToken: string }[]> {
+export async function listUnnotified(
+  model = "grok-4.8",
+): Promise<{ email: string; unsubToken: string }[]> {
   const sql = await ensureWaitlistTable();
   const rows = (await sql`
     SELECT email, unsub_token
     FROM waitlist
-    WHERE notified_at IS NULL
-      AND confirmed_at IS NOT NULL
+    WHERE confirmed_at IS NOT NULL
       AND majors = true
       AND unsub_token IS NOT NULL
+      AND (notified_model IS DISTINCT FROM ${model})
   `) as { email: string; unsub_token: string }[];
   return rows.map((row) => ({ email: row.email, unsubToken: row.unsub_token }));
 }
 
-export async function markNotified(email: string): Promise<void> {
+export async function markNotified(email: string, model = "grok-4.8"): Promise<void> {
   const sql = await ensureWaitlistTable();
   await sql`
     UPDATE waitlist
-    SET notified_at = now()
+    SET notified_at = now(),
+        notified_model = ${model}
     WHERE email = ${email}
   `;
 }
