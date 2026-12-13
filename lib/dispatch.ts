@@ -14,12 +14,12 @@ export async function dispatchAvailabilityEmails(): Promise<DispatchResult> {
     return { ok: true, available: status.available, sent: 0 };
   }
 
-  const emails = await listUnnotified();
+  const subscribers = await listUnnotified();
   let sent = 0;
-  for (const email of emails) {
-    const delivered = await sendAvailableEmail(email);
+  for (const subscriber of subscribers) {
+    const delivered = await sendAvailableEmail(subscriber.email, subscriber.unsubToken);
     if (delivered) {
-      await markNotified(email);
+      await markNotified(subscriber.email);
       sent += 1;
     }
   }

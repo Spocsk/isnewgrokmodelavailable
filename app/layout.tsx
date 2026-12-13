@@ -1,23 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
-import { Big_Shoulders, Public_Sans } from "next/font/google";
+import { Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { THEME_BOOT } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const display = Big_Shoulders({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["700", "800"],
-});
-
-const sans = Public_Sans({
+const sans = Inter_Tight({
   subsets: ["latin"],
   variable: "--font-sans",
+  weight: ["300", "400", "500", "600"],
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
   weight: ["400", "500"],
 });
 
-const title = "Grok 4.7 — available?";
-const description = "Is Grok 4.7 on the xAI catalogue?";
+const title = "Grok Tracker — suivi des versions";
+const description = "Suivi des sorties des modèles Grok de xAI.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -27,8 +29,8 @@ export const metadata: Metadata = {
     title,
     description,
     url: SITE_URL,
-    siteName: "isnewgrokmodelavailable.xyz",
-    locale: "en_US",
+    siteName: "Grok Tracker",
+    locale: "fr_FR",
     type: "website",
   },
   twitter: {
@@ -38,13 +40,22 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="fr" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#f3f1ec" id="themeColor" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         {children}
         <Analytics />
